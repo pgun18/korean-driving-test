@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d4fa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Driving Practice Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exam-room focused, encouraging but honest
+   IDEA: the answer card of a license written test, with road-sign colours
+   PICTURE: the live question card itself, with a 40-cell answer strip above
+   COLOUR and TYPE: sign blue dominant, white panels, sign yellow accent; Barlow Condensed + Barlow
+   LAYOUT: one centred column; strip, card, controls; results replace the card */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f6,#0d1424);--panel:light-dark(#fff,#16203a);--ink:light-dark(#121826,#e9edf6);--mute:light-dark(#5b6476,#9aa5bd);
+--blue:light-dark(#1d4fa8,#4f86e8);--blueink:#fff;--yel:#f5c400;--ok:light-dark(#11804a,#3ccf86);--bad:light-dark(#c62828,#ff6b6b);--line:light-dark(#d6dce8,#2a3756);--soft:light-dark(#f4f6fa,#1c2846)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:var(--blueink);padding:22px max(5vw,16px) 26px;border-bottom:6px solid var(--yel)}
+.wrap{max-width:820px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,46px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;opacity:.9}
+.strip{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin-top:18px}
+.cell{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.18);border:0;padding:0;cursor:pointer;font:600 11px Barlow;color:#fff}
+.cell.cur{outline:3px solid var(--yel);outline-offset:1px}.cell.ok{background:#2fb36b}.cell.bad{background:#e04848}.cell.ans{background:rgba(255,255,255,.55);color:#123}
+main{padding:24px max(5vw,16px) 56px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,30px);box-shadow:0 8px 24px rgba(10,20,50,.08)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px;margin-bottom:10px}
+.tag{background:var(--soft);border-radius:999px;padding:3px 10px;color:var(--ink)}
+.num{font:700 20px "Barlow Condensed";color:var(--blue)}
+.q{font-size:clamp(18px,2.4vw,21px);font-weight:500;margin:0 0 18px}
+.pic{display:block;max-width:100%;max-height:340px;margin:0 0 18px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.rev .pic{max-height:160px;margin:6px 0}
+.hint{font-size:14px;color:var(--mute);margin:-8px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt:focus-visible,.btn:focus-visible,.cell:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 15px "Barlow Condensed"}
+.opt.sel{border-color:var(--blue);background:var(--soft)}.opt.sel .k{background:var(--blue);border-color:var(--blue);color:#fff}
+.opt.right{border-color:var(--ok)}.opt.right .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad)}.opt.wrong .k{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;font-weight:600;display:none}
+.fb.show{display:block}.fb.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.fb.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:18px}
+.btn{min-height:46px;padding:0 20px;border-radius:10px;border:2px solid var(--blue);background:var(--blue);color:#fff;font:600 16px Barlow;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--blue)}.btn:disabled{opacity:.4;cursor:default}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.ring div{width:118px;height:118px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;font:700 40px/1 "Barlow Condensed"}
+.ring small{display:block;font:500 14px Barlow;color:var(--mute)}
+h2{font:700 30px/1.1 "Barlow Condensed";margin:0 0 6px}
+h3{font:700 22px "Barlow Condensed";margin:28px 0 10px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px}
+.bar .t{position:relative;padding:4px 8px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--blue) 22%,transparent)}
+.bar .t span{position:relative}.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.rev{border-top:1px solid var(--line);padding:14px 0}
+.rev p{margin:4px 0}.rev .y{color:var(--bad)}.rev .c{color:var(--ok)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:inherit}
+.toggle input{width:20px;height:20px;accent-color:var(--yel)}
+@media(max-width:600px){.strip{grid-template-columns:repeat(10,minmax(0,1fr))}.score{grid-template-columns:1fr;justify-items:center;text-align:center}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Driving License Practice Test</h1>
+  <p id="sub">A 100-point mock test: 40 questions laid out like the real written exam, picked at random from every chapter.</p>
+  <div class="strip" id="strip" aria-label="Question map"></div>
+  <label class="toggle" style="margin-top:12px"><input type="checkbox" id="instant" checked> Show the answer right after each question</label>
+  <button class="btn ghost" id="reset" hidden style="margin-top:10px;color:#fff;border-color:rgba(255,255,255,.6);min-height:40px">Clear my missed-question history</button>
+</div></header>
+<main><div class="wrap" id="app"><div class="card"><p>Loading questions…</p></div></div></main>
+<script>
+{
+const sub=document.getElementById('sub'),resetB=document.getElementById('reset');
+let N=40;const _n=0, app=document.getElementById('app'), strip=document.getElementById('strip'), instantBox=document.getElementById('instant');
+let CH=[],QS=[],test=[],cur=0,done=false;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const short=s=>s.length<=40;
+const near=(a,b)=>{const r=a.length/b.length;return r>.55&&r<1.8};
+const unit=s=>(s.match(/[a-z]+\.?$/i)||[''])[0].replace('.','').toLowerCase();
+
+const KEY='dpt-history-v1';
+let H={};try{H=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){H={}}
+const saveH=()=>{try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}};
+const weak=i=>{const h=H[i];return h?Math.max(0,h.w*3-h.r*2):0};
+const weight=i=>Math.min(16,1+weak(i)*2);
+const wkey=i=>-Math.log(Math.random()||1e-9)/weight(i);
+const wsort=a=>a.map(i=>[wkey(i),i]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const TYPES=[
+ {k:'text1',n:17,pts:2,label:'Single-answer text'},
+ {k:'text2',n:4,pts:3,label:'Two-answer text'},
+ {k:'sign',n:7,pts:2,label:'Safety sign'},
+ {k:'photo',n:7,pts:3,label:'Photo situation'},
+ {k:'illus',n:4,pts:3,label:'Illustration situation'},
+ {k:'video',n:1,pts:5,label:'Video clip'}];
+const TY=Object.fromEntries(TYPES.map(t=>[t.k,t]));
+const PASS=60;
+function pickTest(force=[]){
+  const out=[];
+  for(const T of TYPES){
+    const forced=force.filter(i=>QS[i].k===T.k).slice(0,T.n);
+    const used=new Set(forced);
+    const by={};QS.forEach((q,i)=>{if(q.k===T.k&&!used.has(i))(by[q.c]=by[q.c]||[]).push(i)});
+    const lanes=shuffle(Object.keys(by)).map(c=>wsort(by[c]));
+    // weighted round-robin across chapters so every section gets a turn
+    const pick=forced.slice();
+    while(pick.length<T.n&&lanes.some(l=>l.length)){
+      const live=lanes.filter(l=>l.length);
+      live.sort((x,y)=>wkey(x[0])-wkey(y[0]));
+      for(const l of live){if(pick.length>=T.n)break;pick.push(l.shift())}
+    }
+    out.push(...shuffle(pick).map(build));
+  }
+  return out;
+}
+function distractors(q,need){
+  const bad=new Set(q.a.map(s=>s.toLowerCase()));
+  const all=[];QS.forEach(o=>{if(o!==q)o.a.forEach(s=>all.push({s,o}))});
+  const ok=x=>!bad.has(x.s.toLowerCase());
+  let tiers;
+  if(q.a.length===1&&short(q.a[0])){
+    const u=unit(q.a[0]),dig=/\d/.test(q.a[0]);
+    tiers=[x=>x.o.c===q.c&&short(x.s)&&unit(x.s)===u,x=>short(x.s)&&unit(x.s)===u&&/\d/.test(x.s)===dig,x=>x.o.c===q.c&&short(x.s)&&/\d/.test(x.s)===dig,x=>short(x.s)];
+  }else{
+    const L=q.a[0];
+    tiers=[x=>x.o.c===q.c&&x.o.n!==q.n&&near(x.s,L),x=>x.o.c===q.c&&near(x.s,L),x=>x.o.n!==q.n&&near(x.s,L),x=>x.o.c===q.c&&x.o.n!==q.n&&!short(x.s),x=>x.o.c===q.c&&!short(x.s),x=>x.o.n!==q.n&&!short(x.s),x=>true];
+  }
+  const got=[],seen=new Set();
+  for(const t of tiers){for(const x of shuffle(all.filter(x=>ok(x)&&t(x)))){const k=x.s.toLowerCase();if(!seen.has(k)){seen.add(k);got.push(x.s)}if(got.length>=need)return got}}
+  return got;
+}
+function build(i){
+  const q=QS[i],two=q.r.length>1;
+  const opts=q.o.map((s,k)=>({s,r:q.r.includes(k)?1:0}));
+  return {i,q,two,opts,sel:[],checked:false};
+}
+const isRight=t=>t.sel.length===t.q.a.length&&t.sel.every(k=>t.opts[k].r);
+
+function drawStrip(){
+  strip.innerHTML=test.map((t,k)=>{let c='cell';if(k===cur&&!done)c+=' cur';
+    if(t.checked&&(instantBox.checked||done))c+=isRight(t)?' ok':' bad';else if(t.sel.length)c+=' ans';
+    return `<button class="${c}" data-k="${k}" aria-label="Question ${k+1}">${k+1}</button>`}).join('');
+}
+function drawQ(){
+  const t=test[cur],q=t.q,show=t.checked&&instantBox.checked;
+  const need=q.a.length;
+  app.innerHTML=`<div class="card">
+   <div class="meta"><span class="num">Question ${cur+1} of ${N}</span><span class="tag">${esc(TY[q.k].label)} · ${TY[q.k].pts} points</span><span class="tag">${esc(CH[q.c])}</span></div>
+   <p class="q">${esc(q.q)}</p>
+   ${q.img?`<img class="pic" src="${esc(q.img)}" alt="Picture for this question">`:''}
+   ${t.two?`<p class="hint">Pick ${need} answers.</p>`:''}
+   <div class="opts">${t.opts.map((o,k)=>{let c='opt';if(t.sel.includes(k))c+=' sel';
+     if(show){if(o.r)c+=' right';else if(t.sel.includes(k))c+=' wrong'}
+     return `<button class="${c}" data-o="${k}" ${show?'disabled':''}><span class="k">${k+1}</span><span>${esc(o.s)}</span></button>`}).join('')}</div>
+   <div class="fb ${show?'show '+(isRight(t)?'ok':'bad'):''}">${show?(isRight(t)?'Correct.':'Not quite. The correct answer'+(need>1?'s are':' is')+' marked in green.'):''}</div>
+   <div class="nav">
+     <button class="btn ghost" id="prev" ${cur===0?'disabled':''}>Previous</button>
+     ${instantBox.checked&&!t.checked?`<button class="btn" id="check" ${t.sel.length!==need?'disabled':''}>Check answer</button>`:
+       cur<N-1?`<button class="btn" id="next">Next</button>`:`<button class="btn" id="finish">Finish test</button>`}
+   </div></div>`;
+  drawStrip();
+}
+function finish(){
+  done=true;test.forEach(t=>t.checked=true);
+  test.forEach(t=>{const h=H[t.i]||(H[t.i]={w:0,r:0});if(isRight(t))h.r++;else h.w++});saveH();
+  const right=test.filter(isRight).length;
+  const pts=test.reduce((s,t)=>s+(isRight(t)?TY[t.q.k].pts:0),0),max=test.reduce((s,t)=>s+TY[t.q.k].pts,0),pct=Math.round(pts/max*100);
+  const per={};test.forEach(t=>{const c=t.q.c;per[c]=per[c]||[0,0];per[c][1]++;if(isRight(t))per[c][0]++});
+  const pt={};test.forEach(t=>{const k=t.q.k;pt[k]=pt[k]||[0,0];pt[k][1]+=TY[k].pts;if(isRight(t))pt[k][0]+=TY[k].pts});
+  const wrong=test.map((t,k)=>({t,k})).filter(x=>!isRight(x.t));
+  const pass=pts>=PASS, col=pts>=70?'var(--ok)':pass?'var(--yel)':'var(--bad)';
+  app.innerHTML=`<div class="card">
+   <div class="score"><div class="ring" style="--p:${pct};--c:${col}"><div>${pts}<small>out of ${max} points</small></div></div>
+   <div><h2>${pass?'Pass':'Not a pass yet'}: ${pts} points.</h2>
+   <p>The written test needs 60 points to pass (70 for a Class 1 license). You got ${right} of ${N} questions right${wrong.length?`, and the ${wrong.length} you missed are listed below with the correct answers`:''}.</p>
+   <div class="nav" style="justify-content:flex-start"><button class="btn" id="again">New random test</button>${wrong.length?'<button class="btn ghost" id="retry">Retry the ones I missed</button>':''}</div></div></div>
+   <h3>Points by question type</h3><div class="bars">${TYPES.filter(T=>pt[T.k]).map(T=>{const [r,n]=pt[T.k];return `<div class="bar"><div class="t"><i style="width:${r/n*100}%"></i><span>${esc(T.label)} (${T.n} × ${T.pts} pts)</span></div><b>${r}/${n}</b></div>`}).join('')}</div>
+   <h3>By chapter</h3><div class="bars">${Object.keys(per).sort((a,b)=>a-b).map(c=>{const [r,n]=per[c];return `<div class="bar"><div class="t"><i style="width:${r/n*100}%"></i><span>${esc(CH[c])}</span></div><b>${r}/${n}</b></div>`}).join('')}</div>
+   ${wrong.length?`<h3>Questions to review</h3>${wrong.map(({t,k})=>`<div class="rev"><p><b>${k+1}.</b> ${esc(t.q.q)}</p>${t.q.img?`<img class="pic" loading="lazy" src="${esc(t.q.img)}" alt="">`:''}
+     <p class="y">Your answer: ${t.sel.length?t.sel.map(s=>esc(t.opts[s].s)).join(' + '):'(no answer)'}</p>
+     <p class="c">Correct: ${t.q.a.map(esc).join(' + ')}</p></div>`).join('')}`:''}
+   <p class="note">Questions and correct answers come from your textbook. Answer choices are shown in the same order as the book. Questions you miss are saved in this browser and show up more often in later tests; getting them right again makes them rarer.</p>
+  </div>`;
+  drawStrip();
+}
+function start(list){
+  test=list||pickTest();N=test.length;cur=0;done=false;drawQ();window.scrollTo(0,0);
+  const nw=test.filter(t=>weak(t.i)>0).length,tot=QS.filter((q,i)=>weak(i)>0).length;
+  sub.textContent=tot?`100-point mock test. ${nw} of them are ones you've missed before (${tot} on your weak list).`:'A 100-point mock test: 40 questions laid out like the real written exam, picked at random from every chapter.';
+  resetB.hidden=!Object.keys(H).length;
+}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='again')return start();
+  if(b.id==='retry'){return start(pickTest(test.filter(t=>!isRight(t)).map(t=>t.i)))}
+  if(done)return;
+  const t=test[cur];
+  if(b.dataset.o!==undefined){const k=+b.dataset.o,need=t.q.a.length;
+    if(need===1)t.sel=[k];else t.sel=t.sel.includes(k)?t.sel.filter(x=>x!==k):[...t.sel,k].slice(-need);
+    if(!instantBox.checked)t.checked=t.sel.length===need;
+    return drawQ()}
+  if(b.id==='check'){t.checked=true;return drawQ()}
+  if(b.id==='prev'){cur--;return drawQ()}
+  if(b.id==='next'){cur++;return drawQ()}
+  if(b.id==='finish')return finish();
+});
+strip.addEventListener('click',e=>{const b=e.target.closest('.cell');if(b&&!done){cur=+b.dataset.k;drawQ()}});
+resetB.addEventListener('click',()=>{if(resetB.dataset.c){H={};saveH();delete resetB.dataset.c;resetB.textContent='Clear my missed-question history';resetB.hidden=true;sub.textContent='History cleared. Your next test will be fully random.'}else{resetB.dataset.c=1;resetB.textContent='Tap again to confirm'}});
+instantBox.addEventListener('change',()=>{if(!done)drawQ()});
+document.addEventListener('keydown',e=>{if(done||e.target.tagName==='INPUT')return;
+  if(/^[1-5]$/.test(e.key)){const o=app.querySelector(`[data-o="${+e.key-1}"]`);if(o&&!o.disabled)o.click()}
+  else if(e.key==='ArrowRight'||e.key==='Enter'){(app.querySelector('#check:not(:disabled)')||app.querySelector('#next')||app.querySelector('#finish'))?.click()}
+  else if(e.key==='ArrowLeft')app.querySelector('#prev:not(:disabled)')?.click()});
+fetch('questions.json').then(r=>r.json()).then(d=>{CH=d.ch;QS=d.qs;start()})
+ .catch(()=>{app.innerHTML='<div class="card"><p>The question bank could not load. Reload the page to try again.</p></div>'});
+}
+</script>
+</body>
+</html>
